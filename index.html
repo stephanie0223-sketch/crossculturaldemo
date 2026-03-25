@@ -676,8 +676,8 @@ window.addEventListener('load',()=>{
   // ★★★ 把下方 PADLET_URL 換成你的 Padlet 網址 ★★★
   const PADLET_URL = 'https://padlet.com/stephanie223/culture-mind-map-hfh9etokcu3s2vxb';
   try{new QRCode(document.getElementById('qr-padlet'),{text:PADLET_URL,width:140,height:140,correctLevel:QRCode.CorrectLevel.M});}catch(e){}
-  try{new QRCode(document.getElementById('qr-peer'),{text:base+'互評.html',width:150,height:150,correctLevel:QRCode.CorrectLevel.M});}catch(e){}
-  try{new QRCode(document.getElementById('qr-feedback'),{text:base+'回饋.html',width:150,height:150,correctLevel:QRCode.CorrectLevel.M});}catch(e){}
+  try{new QRCode(document.getElementById('qr-peer'),{text:base+encodeURIComponent('互評.html'),width:150,height:150,correctLevel:QRCode.CorrectLevel.M});}catch(e){}
+  try{new QRCode(document.getElementById('qr-feedback'),{text:base+encodeURIComponent('回饋.html'),width:150,height:150,correctLevel:QRCode.CorrectLevel.M});}catch(e){}
 });
 // Auto refresh results when storage changes
 window.addEventListener('storage',e=>{if(e.key&&e.key.startsWith('peerScores_'))renderEvalResults();if(e.key&&e.key.startsWith('feedback_'))renderFbResults();});
