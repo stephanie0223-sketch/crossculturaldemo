@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>⭐ 組間互評 Peer Scoring</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:linear-gradient(160deg,#FFF8E1 0%,#FCE4EC 50%,#E8F5E9 100%);min-height:100vh;font-family:'Segoe UI','Microsoft JhengHei',sans-serif;color:#222;padding:0 0 60px}
+.header{background:rgba(255,255,255,0.92);border-bottom:3px solid;border-image:linear-gradient(90deg,#FF6B6B,#F39C12,#1ABC9C,#8E44AD) 1;padding:1rem;text-align:center;position:sticky;top:0;z-index:10;backdrop-filter:blur(8px)}
+.header h1{font-size:20px;font-weight:900;background:linear-gradient(90deg,#C0392B,#8E44AD);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.header p{font-size:12px;color:#888;margin-top:4px}
+.form{padding:1rem;max-width:480px;margin:0 auto}
+.section{background:white;border-radius:16px;padding:1.25rem;margin-bottom:1rem;border:2.5px solid rgba(0,0,0,0.08);box-shadow:0 4px 16px rgba(0,0,0,0.06)}
+.section-title{font-size:13px;font-weight:800;letter-spacing:1px;margin-bottom:0.75rem;text-transform:uppercase}
+.st-coral{color:#C0392B}
+.st-orange{color:#D35400}
+.st-teal{color:#0E7C61}
+.st-purple{color:#6C3483}
+.st-pink{color:#AD1457}
+.input-row{display:flex;gap:8px}
+.inp{flex:1;padding:12px 14px;border:2.5px solid rgba(0,0,0,0.12);border-radius:12px;font-size:15px;font-family:inherit;outline:none;transition:border-color 0.15s}
+.inp:focus{border-color:#8E44AD}
+.inp.seat{max-width:90px;text-align:center;font-weight:700}
+.group-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.group-btn{padding:16px 8px;border-radius:14px;border:2.5px solid;font-size:16px;font-weight:800;cursor:pointer;background:white;transition:all 0.12s;text-align:center}
+.group-btn:active{transform:scale(0.96)}
+.g-A{border-color:#FF6B6B;color:#C0392B}.g-A.sel{background:#FF6B6B;color:white}
+.g-B{border-color:#F39C12;color:#D35400}.g-B.sel{background:#F39C12;color:white}
+.g-C{border-color:#1ABC9C;color:#0E7C61}.g-C.sel{background:#1ABC9C;color:white}
+.g-D{border-color:#8E44AD;color:#6C3483}.g-D.sel{background:#8E44AD;color:white}
+.stars{display:flex;justify-content:center;gap:14px;margin:0.5rem 0}
+.star{font-size:44px;cursor:pointer;opacity:0.18;transition:opacity 0.1s,transform 0.1s;user-select:none;-webkit-user-select:none}
+.star.lit{opacity:1}
+.star:active{transform:scale(1.25)}
+.star-label{text-align:center;font-size:15px;font-weight:700;color:#555;min-height:24px;margin-top:4px}
+.comment-box{width:100%;padding:12px 14px;border:2.5px solid rgba(0,0,0,0.12);border-radius:12px;font-size:14px;font-family:inherit;resize:none;outline:none;transition:border-color 0.15s;line-height:1.65}
+.comment-box:focus{border-color:#1ABC9C}
+.char-count{font-size:11px;color:#bbb;text-align:right;margin-top:4px}
+.required-hint{font-size:12px;color:#C0392B;font-weight:600;margin-bottom:6px}
+.submit-btn{width:100%;padding:16px;background:linear-gradient(135deg,#FF6B6B,#F39C12,#1ABC9C,#8E44AD);color:white;border:none;border-radius:14px;font-size:18px;font-weight:800;cursor:pointer;transition:opacity 0.15s,transform 0.1s;letter-spacing:1px;margin-top:0.25rem}
+.submit-btn:hover{opacity:0.92}
+.submit-btn:active{transform:scale(0.98)}
+.submit-btn:disabled{background:#ccc;cursor:not-allowed;transform:none}
+.success{display:none;text-align:center;padding:3rem 1.5rem}
+.success-emoji{font-size:72px;margin-bottom:1rem}
+.success-title{font-size:24px;font-weight:900;background:linear-gradient(90deg,#1ABC9C,#8E44AD);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:0.5rem}
+.success-sub{font-size:14px;color:#888;margin-bottom:1.5rem;line-height:1.65}
+.error-msg{background:rgba(255,0,0,0.07);border:2px solid rgba(255,0,0,0.2);border-radius:12px;padding:10px 14px;font-size:13px;color:#900;display:none;margin-bottom:8px}
+.info-card{background:linear-gradient(135deg,#FFF8E1,#FFF3E0);border:2px solid #F39C12;border-radius:14px;padding:14px 16px;margin-bottom:1rem;font-size:13px;color:#D35400;line-height:1.65}
+.info-card strong{color:#C0392B}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>⭐ A TEAM 組間互評</h1>
+  <p>Cross-Cultural Communication Peer Scoring</p>
+</div>
+<div class="form" id="form-section">
+  <div class="info-card">
+    📌 每人負責評 <strong>一個組別</strong>（含自己組）<br>
+    📝 必須寫一句 <strong>具體的正向回饋</strong> 才能送出<br>
+    💡 例：「回應印度客人時很有同理心，先稱讚再引導很棒！」
+  </div>
+
+  <div class="section">
+    <div class="section-title st-coral">📛 你的資料 Your Info</div>
+    <div class="input-row">
+      <input class="inp seat" type="number" id="seat" placeholder="座號" min="1" max="99">
+      <input class="inp" type="text" id="name" placeholder="姓名 Name" maxlength="20">
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title st-orange">🎭 評哪一組？ Which Group?</div>
+    <div class="group-grid" id="group-grid">
+      <button class="group-btn g-A" onclick="selectGroup('A',this)">A 組</button>
+      <button class="group-btn g-B" onclick="selectGroup('B',this)">B 組</button>
+      <button class="group-btn g-C" onclick="selectGroup('C',this)">C 組</button>
+      <button class="group-btn g-D" onclick="selectGroup('D',this)">D 組</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title st-teal">⭐ 評分 Score (1-5)</div>
+    <div class="stars" id="stars">
+      <span class="star" onclick="setStar(1)">★</span>
+      <span class="star" onclick="setStar(2)">★</span>
+      <span class="star" onclick="setStar(3)">★</span>
+      <span class="star" onclick="setStar(4)">★</span>
+      <span class="star" onclick="setStar(5)">★</span>
+    </div>
+    <div class="star-label" id="star-label"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title st-purple">💬 具體正向回饋 Positive Feedback</div>
+    <div class="required-hint">* 必填 — 請寫一句具體稱讚</div>
+    <textarea class="comment-box" id="comment" rows="3" placeholder="例如：回應德國客人的問題時很冷靜，用「I understand」開場很棒，替代方案也很合理！" maxlength="200" oninput="updateChar()"></textarea>
+    <div class="char-count" id="char-count">0 / 200</div>
+  </div>
+
+  <div class="error-msg" id="error-msg"></div>
+  <button class="submit-btn" id="submit-btn" onclick="submitScore()">送出評分 Submit ✅</button>
+</div>
+
+<div class="success" id="success">
+  <div class="success-emoji">🎉</div>
+  <div class="success-title">評分送出成功！</div>
+  <div class="success-sub" id="success-sub"></div>
+</div>
+
+<script>
+const STAR_LABELS = ['','😐 需加強','🤔 尚可','👍 不錯','✅ 很好','🌟 完美！'];
+let selectedGroup = '', selectedStar = 0;
+
+function selectGroup(g, btn) {
+  selectedGroup = g;
+  document.querySelectorAll('.group-btn').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+}
+function setStar(n) {
+  selectedStar = n;
+  document.querySelectorAll('.star').forEach((s, i) => s.classList.toggle('lit', i < n));
+  document.getElementById('star-label').textContent = STAR_LABELS[n];
+}
+function updateChar() {
+  document.getElementById('char-count').textContent = document.getElementById('comment').value.length + ' / 200';
+}
+function showError(msg) {
+  const el = document.getElementById('error-msg');
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 3500);
+}
+
+function getSessionKey() {
+  return new Date().toISOString().slice(0, 10).replace(/-/g, '');
+}
+
+function submitScore() {
+  const seat = document.getElementById('seat').value.trim();
+  const name = document.getElementById('name').value.trim();
+  const comment = document.getElementById('comment').value.trim();
+
+  if (!seat || !name) { showError('請填入座號和姓名！'); return; }
+  if (!selectedGroup) { showError('請選擇要評的組別！'); return; }
+  if (!selectedStar) { showError('請給星星評分！'); return; }
+  if (!comment || comment.length < 5) { showError('請寫一句具體的正向回饋（至少 5 字）！'); return; }
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+  btn.textContent = '送出中...';
+
+  const data = {
+    scorerSeat: seat.padStart(2, '0'),
+    scorerName: name,
+    group: selectedGroup,
+    score: selectedStar,
+    comment: comment,
+    timestamp: Date.now()
+  };
+
+  // Save to localStorage
+  const key = 'peerScores_' + getSessionKey();
+  const existing = JSON.parse(localStorage.getItem(key) || '[]');
+  existing.push(data);
+  localStorage.setItem(key, JSON.stringify(existing));
+
+  document.getElementById('form-section').style.display = 'none';
+  document.getElementById('success-sub').textContent =
+    seat.padStart(2, '0') + '號 ' + name + ' → ' + selectedGroup + ' 組 ' + STAR_LABELS[selectedStar] +
+    '\n\n「' + comment + '」';
+  document.getElementById('success').style.display = 'block';
+}
+</script>
+</body>
+</html>

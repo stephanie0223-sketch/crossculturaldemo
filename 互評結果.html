@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>📊 互評結果 Peer Scoring Results</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:linear-gradient(135deg,#1a0040 0%,#0d003a 100%);min-height:100vh;font-family:'Segoe UI','Microsoft JhengHei',sans-serif;color:white;padding-bottom:40px}
+.header{text-align:center;padding:2rem 1rem 1rem;background:linear-gradient(180deg,rgba(142,68,173,0.15),transparent)}
+.header h1{font-size:clamp(24px,4vw,42px);font-weight:900;background:linear-gradient(90deg,#FF6B6B,#F39C12,#1ABC9C,#8E44AD);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.header .sub{font-size:14px;color:rgba(255,255,255,0.45);margin-top:6px}
+.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#1ABC9C;margin-right:6px;animation:pulse 1.5s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.3;transform:scale(0.5)}}
+.session-bar{font-size:12px;color:rgba(255,255,255,0.35);text-align:center;padding:0.5rem}
+.controls{display:flex;gap:10px;justify-content:center;padding:0.75rem 1rem;flex-wrap:wrap}
+.ctrl-btn{padding:8px 18px;border-radius:10px;border:1.5px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.07);color:rgba(255,255,255,0.65);font-size:13px;font-weight:700;cursor:pointer;transition:all 0.15s}
+.ctrl-btn:hover{background:rgba(255,255,255,0.14);color:white}
+.ctrl-btn.danger{border-color:rgba(255,80,80,0.35);color:rgba(255,150,150,0.8)}
+.ctrl-btn.danger:hover{background:rgba(255,0,0,0.12)}
+.main{max-width:1200px;margin:0 auto;padding:0 1.25rem}
+
+/* RANKING CARDS */
+.rank-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+@media(max-width:768px){.rank-grid{grid-template-columns:repeat(2,1fr)}}
+.rank-card{border-radius:18px;padding:20px;text-align:center;border:2.5px solid;position:relative;overflow:hidden}
+.rank-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px}
+.rc-A{background:rgba(255,107,107,0.1);border-color:rgba(255,107,107,0.4)}
+.rc-A::before{background:#FF6B6B}
+.rc-B{background:rgba(243,156,18,0.1);border-color:rgba(243,156,18,0.4)}
+.rc-B::before{background:#F39C12}
+.rc-C{background:rgba(26,188,156,0.1);border-color:rgba(26,188,156,0.4)}
+.rc-C::before{background:#1ABC9C}
+.rc-D{background:rgba(142,68,173,0.1);border-color:rgba(142,68,173,0.4)}
+.rc-D::before{background:#8E44AD}
+.rank-medal{font-size:32px;margin-bottom:6px}
+.rank-group{font-size:28px;font-weight:900;margin-bottom:4px}
+.rc-A .rank-group{color:#FF6B6B}
+.rc-B .rank-group{color:#F39C12}
+.rc-C .rank-group{color:#1ABC9C}
+.rc-D .rank-group{color:#8E44AD}
+.rank-score{font-family:Georgia,serif;font-size:48px;font-weight:700;margin:8px 0}
+.rc-A .rank-score{color:#FF6B6B}
+.rc-B .rank-score{color:#F39C12}
+.rc-C .rank-score{color:#1ABC9C}
+.rc-D .rank-score{color:#8E44AD}
+.rank-avg{font-size:14px;color:rgba(255,255,255,0.5)}
+.rank-stars{font-size:18px;margin-top:4px}
+.rank-bar-wrap{height:6px;background:rgba(255,255,255,0.08);border-radius:3px;margin-top:10px;overflow:hidden}
+.rank-bar{height:100%;border-radius:3px;transition:width 0.8s ease}
+.rc-A .rank-bar{background:#FF6B6B}
+.rc-B .rank-bar{background:#F39C12}
+.rc-C .rank-bar{background:#1ABC9C}
+.rc-D .rank-bar{background:#8E44AD}
+
+/* CHART */
+.chart-section{background:rgba(255,255,255,0.05);border:1.5px solid rgba(255,255,255,0.1);border-radius:16px;padding:20px;margin-bottom:24px}
+.chart-title{font-size:14px;font-weight:700;color:rgba(255,255,255,0.5);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:14px}
+.bar-chart{display:flex;align-items:flex-end;justify-content:center;gap:24px;height:200px;padding:0 20px}
+.bar-col{display:flex;flex-direction:column;align-items:center;gap:8px;flex:1;max-width:120px}
+.bar{width:100%;border-radius:10px 10px 4px 4px;transition:height 0.8s ease;min-height:4px;position:relative}
+.bar-A{background:linear-gradient(180deg,#FF6B6B,#C0392B)}
+.bar-B{background:linear-gradient(180deg,#F39C12,#D35400)}
+.bar-C{background:linear-gradient(180deg,#1ABC9C,#0E7C61)}
+.bar-D{background:linear-gradient(180deg,#8E44AD,#6C3483)}
+.bar-value{font-family:Georgia,serif;font-size:22px;font-weight:700;color:white}
+.bar-label{font-size:14px;font-weight:700;color:rgba(255,255,255,0.6)}
+
+/* FEEDBACK */
+.feedback-section{margin-bottom:24px}
+.fb-group-title{font-size:16px;font-weight:800;margin:16px 0 10px;padding:8px 14px;border-radius:10px;display:inline-block}
+.fb-A{background:rgba(255,107,107,0.15);color:#FF6B6B}
+.fb-B{background:rgba(243,156,18,0.15);color:#F39C12}
+.fb-C{background:rgba(26,188,156,0.15);color:#1ABC9C}
+.fb-D{background:rgba(142,68,173,0.15);color:#8E44AD}
+.fb-item{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:14px 16px;margin-bottom:8px;animation:slideIn 0.35s ease}
+@keyframes slideIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+.fb-top{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.fb-scorer{font-size:13px;color:rgba(255,255,255,0.45)}
+.fb-badge{font-size:12px;font-weight:700;padding:3px 10px;border-radius:8px}
+.fb-stars{color:#F39C12;font-size:14px;margin-left:auto}
+.fb-comment{font-size:14px;color:rgba(255,255,255,0.85);line-height:1.6;font-style:italic;padding:8px 12px;background:rgba(255,255,255,0.05);border-radius:8px;border-left:3px solid rgba(255,255,255,0.2)}
+.fb-time{font-size:11px;color:rgba(255,255,255,0.2);margin-top:6px}
+.empty{text-align:center;padding:3rem 1rem;color:rgba(255,255,255,0.25)}
+.empty-icon{font-size:48px;margin-bottom:0.75rem}
+
+/* SUMMARY */
+.summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
+@media(max-width:600px){.summary-grid{grid-template-columns:1fr}}
+.summary-card{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:18px;text-align:center}
+.summary-num{font-family:Georgia,serif;font-size:42px;font-weight:700;background:linear-gradient(90deg,#FF6B6B,#1ABC9C);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.summary-label{font-size:13px;color:rgba(255,255,255,0.45);margin-top:4px}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>📊 A TEAM 互評結果</h1>
+  <p class="sub"><span class="live-dot"></span>Peer Scoring Dashboard</p>
+</div>
+<div class="session-bar" id="session-bar"></div>
+<div class="controls">
+  <button class="ctrl-btn" onclick="loadData()">🔄 重新載入</button>
+  <button class="ctrl-btn" onclick="exportExcel()" style="border-color:rgba(26,188,156,0.4);color:#1ABC9C">📥 下載 Excel</button>
+  <button class="ctrl-btn danger" onclick="clearData()">↺ 清除本節資料</button>
+</div>
+<div class="main">
+  <!-- SUMMARY -->
+  <div class="summary-grid" id="summary-grid">
+    <div class="summary-card"><div class="summary-num" id="total-count">0</div><div class="summary-label">總評分數</div></div>
+    <div class="summary-card"><div class="summary-num" id="total-avg">-</div><div class="summary-label">全班平均</div></div>
+    <div class="summary-card"><div class="summary-num" id="total-fb">0</div><div class="summary-label">回饋留言</div></div>
+  </div>
+
+  <!-- RANKING -->
+  <div class="chart-title">🏆 各組評分排名</div>
+  <div class="rank-grid" id="rank-grid"></div>
+
+  <!-- BAR CHART -->
+  <div class="chart-section">
+    <div class="chart-title">📊 各組總分比較</div>
+    <div class="bar-chart" id="bar-chart"></div>
+  </div>
+
+  <!-- FEEDBACK BY GROUP -->
+  <div class="chart-title">💬 各組收到的回饋</div>
+  <div class="feedback-section" id="feedback-section"></div>
+</div>
+
+<script>
+const GROUPS = ['A','B','C','D'];
+const GROUP_COLORS = {A:'#FF6B6B',B:'#F39C12',C:'#1ABC9C',D:'#8E44AD'};
+const MEDALS = ['🥇','🥈','🥉','4️⃣'];
+
+function getSessionKey() {
+  return new Date().toISOString().slice(0, 10).replace(/-/g, '');
+}
+
+function loadData() {
+  const sk = getSessionKey();
+  document.getElementById('session-bar').textContent = '📅 ' + sk.slice(0,4)+'-'+sk.slice(4,6)+'-'+sk.slice(6,8) + '　資料來源：localStorage';
+  const data = JSON.parse(localStorage.getItem('peerScores_' + sk) || '[]');
+  render(data);
+}
+
+function render(data) {
+  // Aggregate
+  const agg = {};
+  GROUPS.forEach(g => agg[g] = {total:0, count:0, feedbacks:[]});
+  data.forEach(s => {
+    if (!agg[s.group]) agg[s.group] = {total:0, count:0, feedbacks:[]};
+    agg[s.group].total += s.score;
+    agg[s.group].count++;
+    if (s.comment) agg[s.group].feedbacks.push(s);
+  });
+
+  // Summary
+  document.getElementById('total-count').textContent = data.length;
+  const allScores = data.map(d => d.score);
+  document.getElementById('total-avg').textContent = allScores.length ? (allScores.reduce((a,b)=>a+b,0)/allScores.length).toFixed(1) : '-';
+  document.getElementById('total-fb').textContent = data.filter(d => d.comment).length;
+
+  // Sort by total
+  const sorted = GROUPS.map(g => ({group:g, ...agg[g]})).sort((a,b) => b.total - a.total);
+  const maxTotal = Math.max(...sorted.map(s => s.total), 1);
+
+  // Rank cards
+  document.getElementById('rank-grid').innerHTML = sorted.map((s, i) => {
+    const avg = s.count ? (s.total / s.count).toFixed(1) : '0.0';
+    const pct = Math.round(s.total / maxTotal * 100);
+    const starsHtml = '★'.repeat(Math.round(parseFloat(avg))) + '☆'.repeat(5 - Math.round(parseFloat(avg)));
+    return `<div class="rank-card rc-${s.group}">
+      <div class="rank-medal">${MEDALS[i]}</div>
+      <div class="rank-group">${s.group} 組</div>
+      <div class="rank-score">${s.total}</div>
+      <div class="rank-avg">平均 ${avg} ⭐ · ${s.count} 票</div>
+      <div class="rank-stars" style="color:${GROUP_COLORS[s.group]}">${starsHtml}</div>
+      <div class="rank-bar-wrap"><div class="rank-bar" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+
+  // Bar chart
+  document.getElementById('bar-chart').innerHTML = sorted.map(s => {
+    const pct = Math.round(s.total / maxTotal * 100);
+    return `<div class="bar-col">
+      <div class="bar-value">${s.total}</div>
+      <div class="bar bar-${s.group}" style="height:${Math.max(pct, 5)}%"></div>
+      <div class="bar-label">${s.group} 組</div>
+    </div>`;
+  }).join('');
+
+  // Feedback by group
+  let fbHtml = '';
+  GROUPS.forEach(g => {
+    const fbs = agg[g].feedbacks;
+    fbHtml += `<div class="fb-group-title fb-${g}">${g} 組 收到的回饋 (${fbs.length})</div>`;
+    if (!fbs.length) {
+      fbHtml += '<div class="fb-item"><div style="color:rgba(255,255,255,0.3);text-align:center;padding:8px">尚無回饋</div></div>';
+    } else {
+      fbs.forEach(s => {
+        const stars = '★'.repeat(s.score) + '☆'.repeat(5 - s.score);
+        const time = new Date(s.timestamp).toLocaleTimeString('zh-TW', {hour:'2-digit',minute:'2-digit'});
+        fbHtml += `<div class="fb-item">
+          <div class="fb-top">
+            <span class="fb-scorer">${s.scorerSeat}號 ${s.scorerName}</span>
+            <span class="fb-badge fb-${g}">${g} 組</span>
+            <span class="fb-stars">${stars}</span>
+          </div>
+          <div class="fb-comment">"${s.comment}"</div>
+          <div class="fb-time">${time}</div>
+        </div>`;
+      });
+    }
+  });
+  document.getElementById('feedback-section').innerHTML = fbHtml;
+}
+
+function clearData() {
+  if (!confirm('確定清除本節所有互評資料？')) return;
+  localStorage.removeItem('peerScores_' + getSessionKey());
+  loadData();
+}
+
+function exportExcel() {
+  const data = JSON.parse(localStorage.getItem('peerScores_' + getSessionKey()) || '[]');
+  if (!data.length) { alert('尚無資料可匯出'); return; }
+
+  // Sheet 1: 所有評分明細
+  const detailRows = data.map((d, i) => ({
+    '序號': i + 1,
+    '評分者座號': d.scorerSeat,
+    '評分者姓名': d.scorerName,
+    '被評組別': d.group + ' 組',
+    '評分(1-5)': d.score,
+    '正向回饋': d.comment || '',
+    '填寫時間': new Date(d.timestamp).toLocaleString('zh-TW')
+  }));
+  const ws1 = XLSX.utils.json_to_sheet(detailRows);
+  ws1['!cols'] = [{wch:6},{wch:10},{wch:10},{wch:10},{wch:10},{wch:50},{wch:20}];
+
+  // Sheet 2: 各組統計
+  const agg = {};
+  GROUPS.forEach(g => agg[g] = {total:0, count:0, comments:[]});
+  data.forEach(s => {
+    if (!agg[s.group]) agg[s.group] = {total:0, count:0, comments:[]};
+    agg[s.group].total += s.score;
+    agg[s.group].count++;
+    if (s.comment) agg[s.group].comments.push(s.comment);
+  });
+  const summaryRows = GROUPS.map(g => ({
+    '組別': g + ' 組',
+    '總分': agg[g].total,
+    '評分數': agg[g].count,
+    '平均分': agg[g].count ? (agg[g].total / agg[g].count).toFixed(1) : '0',
+    '收到回饋': agg[g].comments.join(' | ')
+  }));
+  const ws2 = XLSX.utils.json_to_sheet(summaryRows);
+  ws2['!cols'] = [{wch:8},{wch:8},{wch:8},{wch:8},{wch:60}];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws1, '評分明細');
+  XLSX.utils.book_append_sheet(wb, ws2, '各組統計');
+  XLSX.writeFile(wb, '組間互評_' + getSessionKey() + '.xlsx');
+}
+
+// Auto-refresh every 5 seconds
+setInterval(loadData, 5000);
+window.addEventListener('load', loadData);
+
+// Listen for storage changes from other tabs
+window.addEventListener('storage', e => {
+  if (e.key && e.key.startsWith('peerScores_')) loadData();
+});
+</script>
+</body>
+</html>

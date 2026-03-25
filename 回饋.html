@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>📊 課程回饋 Lesson Feedback</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:linear-gradient(160deg,#EDE7F6 0%,#E3F2FD 50%,#E8F5E9 100%);min-height:100vh;font-family:'Segoe UI','Microsoft JhengHei',sans-serif;color:#222;padding:0 0 60px}
+.header{background:rgba(255,255,255,0.92);border-bottom:3px solid;border-image:linear-gradient(90deg,#8E44AD,#3498DB,#1ABC9C) 1;padding:1rem;text-align:center;position:sticky;top:0;z-index:10;backdrop-filter:blur(8px)}
+.header h1{font-size:20px;font-weight:900;background:linear-gradient(90deg,#8E44AD,#3498DB);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.header p{font-size:12px;color:#888;margin-top:4px}
+.form{padding:1rem;max-width:480px;margin:0 auto}
+.section{background:white;border-radius:16px;padding:1.25rem;margin-bottom:1rem;border:2.5px solid rgba(0,0,0,0.08);box-shadow:0 4px 16px rgba(0,0,0,0.06)}
+.section-title{font-size:14px;font-weight:800;margin-bottom:10px;color:#333}
+.q-num{display:inline-block;width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#8E44AD,#3498DB);color:white;font-size:12px;font-weight:700;text-align:center;line-height:24px;margin-right:6px}
+.rating-row{display:flex;justify-content:center;gap:8px;margin:12px 0 4px}
+.rating-btn{width:52px;height:52px;border-radius:14px;border:2.5px solid;font-size:20px;font-weight:800;cursor:pointer;background:white;transition:all 0.12s;display:flex;align-items:center;justify-content:center}
+.rating-btn:active{transform:scale(0.95)}
+.rating-btn.sel{color:white!important;transform:scale(1.08)}
+.r1{border-color:#E74C3C;color:#E74C3C}.r1.sel{background:#E74C3C}
+.r2{border-color:#F39C12;color:#F39C12}.r2.sel{background:#F39C12}
+.r3{border-color:#F1C40F;color:#9A7D0A}.r3.sel{background:#F1C40F;color:#fff!important}
+.r4{border-color:#1ABC9C;color:#0E7C61}.r4.sel{background:#1ABC9C}
+.r5{border-color:#8E44AD;color:#6C3483}.r5.sel{background:#8E44AD}
+.rating-labels{display:flex;justify-content:space-between;font-size:11px;color:#aaa;margin:4px 12px 0}
+.rating-display{text-align:center;font-size:14px;font-weight:700;min-height:22px;margin-top:4px}
+.textarea-box{width:100%;padding:12px 14px;border:2.5px solid rgba(0,0,0,0.12);border-radius:12px;font-size:14px;font-family:inherit;resize:none;outline:none;transition:border-color 0.15s;line-height:1.65}
+.textarea-box:focus{border-color:#8E44AD}
+.char-count{font-size:11px;color:#bbb;text-align:right;margin-top:4px}
+.checkbox-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.cb-item{padding:12px;border-radius:12px;border:2px solid rgba(0,0,0,0.1);cursor:pointer;text-align:center;font-size:14px;font-weight:600;transition:all 0.12s;background:white}
+.cb-item:active{transform:scale(0.97)}
+.cb-item.sel{border-color:#8E44AD;background:rgba(142,68,173,0.1);color:#6C3483}
+.submit-btn{width:100%;padding:16px;background:linear-gradient(135deg,#8E44AD,#3498DB);color:white;border:none;border-radius:14px;font-size:18px;font-weight:800;cursor:pointer;transition:opacity 0.15s,transform 0.1s;letter-spacing:1px;margin-top:0.5rem}
+.submit-btn:hover{opacity:0.92}
+.submit-btn:active{transform:scale(0.98)}
+.submit-btn:disabled{background:#ccc;cursor:not-allowed}
+.success{display:none;text-align:center;padding:3rem 1.5rem}
+.success-emoji{font-size:72px;margin-bottom:1rem}
+.success-title{font-size:24px;font-weight:900;background:linear-gradient(90deg,#8E44AD,#1ABC9C);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:0.5rem}
+.success-sub{font-size:15px;color:#888;line-height:1.65}
+.error-msg{background:rgba(255,0,0,0.07);border:2px solid rgba(255,0,0,0.2);border-radius:12px;padding:10px 14px;font-size:13px;color:#900;display:none;margin-bottom:8px}
+.anon-note{font-size:12px;color:#1ABC9C;text-align:center;margin-bottom:12px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>📊 跨文化溝通課 — 課程回饋</h1>
+  <p>匿名填寫 · Anonymous Feedback</p>
+</div>
+<div class="form" id="form-section">
+  <div class="anon-note">🔒 此問卷為匿名，請放心真實作答</div>
+
+  <!-- Q1 -->
+  <div class="section">
+    <div class="section-title"><span class="q-num">1</span>今天的課程，你覺得對英文表達有幫助嗎？</div>
+    <div class="rating-row" id="q1-row">
+      <button class="rating-btn r1" onclick="setRating('q1',1,this)">1</button>
+      <button class="rating-btn r2" onclick="setRating('q1',2,this)">2</button>
+      <button class="rating-btn r3" onclick="setRating('q1',3,this)">3</button>
+      <button class="rating-btn r4" onclick="setRating('q1',4,this)">4</button>
+      <button class="rating-btn r5" onclick="setRating('q1',5,this)">5</button>
+    </div>
+    <div class="rating-labels"><span>完全沒有</span><span>非常有幫助</span></div>
+    <div class="rating-display" id="q1-display"></div>
+  </div>
+
+  <!-- Q2 -->
+  <div class="section">
+    <div class="section-title"><span class="q-num">2</span>今天的課程，有助於你對異國文化的了解嗎？</div>
+    <div class="rating-row" id="q2-row">
+      <button class="rating-btn r1" onclick="setRating('q2',1,this)">1</button>
+      <button class="rating-btn r2" onclick="setRating('q2',2,this)">2</button>
+      <button class="rating-btn r3" onclick="setRating('q2',3,this)">3</button>
+      <button class="rating-btn r4" onclick="setRating('q2',4,this)">4</button>
+      <button class="rating-btn r5" onclick="setRating('q2',5,this)">5</button>
+    </div>
+    <div class="rating-labels"><span>完全沒有</span><span>了解很多</span></div>
+    <div class="rating-display" id="q2-display"></div>
+  </div>
+
+  <!-- Q3 -->
+  <div class="section">
+    <div class="section-title"><span class="q-num">3</span>哪個環節你最喜歡或印象最深？</div>
+    <div class="checkbox-grid" id="q3-grid">
+      <div class="cb-item" onclick="toggleCb(this,'q3')">📚 異文化研究</div>
+      <div class="cb-item" onclick="toggleCb(this,'q3')">🏆 Jeopardy</div>
+      <div class="cb-item" onclick="toggleCb(this,'q3')">🎭 Role Play</div>
+    </div>
+  </div>
+
+  <!-- Q4 -->
+  <div class="section">
+    <div class="section-title"><span class="q-num">4</span>有什麼想對老師說的話？有建議嗎？</div>
+    <textarea class="textarea-box" id="q4-text" rows="3" placeholder="自由填寫..." maxlength="300" oninput="updateQ4Char()"></textarea>
+    <div class="char-count" id="q4-char">0 / 300</div>
+  </div>
+
+  <div class="error-msg" id="error-msg"></div>
+  <button class="submit-btn" id="submit-btn" onclick="submitFeedback()">送出回饋 Submit 📨</button>
+</div>
+
+<div class="success" id="success">
+  <div class="success-emoji">🙏</div>
+  <div class="success-title">謝謝你的回饋！</div>
+  <div class="success-sub">你的意見會幫助老師<br>讓下次的課程更好 💪</div>
+</div>
+
+<script>
+const RATING_LABELS = {
+  q1: ['','😐 沒有幫助','🤔 幫助不大','👌 還可以','👍 有幫助','🌟 非常有幫助！'],
+  q2: ['','😐 完全不了解','🤔 了解一點','👌 還可以','👍 了解不少','🌟 了解非常多！']
+};
+const ratings = { q1: 0, q2: 0 };
+let q3Selected = '';
+
+function setRating(qid, val, btn) {
+  ratings[qid] = val;
+  btn.parentElement.querySelectorAll('.rating-btn').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+  document.getElementById(qid + '-display').textContent = RATING_LABELS[qid][val];
+}
+
+function toggleCb(el, qid) {
+  document.querySelectorAll('#q3-grid .cb-item').forEach(e => e.classList.remove('sel'));
+  el.classList.add('sel');
+  q3Selected = el.textContent.trim();
+}
+
+function updateQ4Char() {
+  document.getElementById('q4-char').textContent = document.getElementById('q4-text').value.length + ' / 300';
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-msg');
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 3500);
+}
+
+function getSessionKey() {
+  return new Date().toISOString().slice(0, 10).replace(/-/g, '');
+}
+
+function submitFeedback() {
+  if (!ratings.q1) { showError('請回答第 1 題！'); return; }
+  if (!ratings.q2) { showError('請回答第 2 題！'); return; }
+  if (!q3Selected) { showError('請選擇第 3 題最喜歡的環節！'); return; }
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+  btn.textContent = '送出中...';
+
+  const data = {
+    q1: ratings.q1,
+    q2: ratings.q2,
+    q3: q3Selected,
+    q4: document.getElementById('q4-text').value.trim(),
+    timestamp: Date.now()
+  };
+
+  const key = 'feedback_' + getSessionKey();
+  const existing = JSON.parse(localStorage.getItem(key) || '[]');
+  existing.push(data);
+  localStorage.setItem(key, JSON.stringify(existing));
+
+  document.getElementById('form-section').style.display = 'none';
+  document.getElementById('success').style.display = 'block';
+}
+</script>
+</body>
+</html>

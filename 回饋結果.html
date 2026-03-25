@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>📊 課程回饋結果</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:linear-gradient(135deg,#1a0040 0%,#0d003a 100%);min-height:100vh;font-family:'Segoe UI','Microsoft JhengHei',sans-serif;color:white;padding-bottom:40px}
+.header{text-align:center;padding:2rem 1rem 1rem}
+.header h1{font-size:clamp(24px,4vw,40px);font-weight:900;background:linear-gradient(90deg,#8E44AD,#3498DB,#1ABC9C);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.header .sub{font-size:14px;color:rgba(255,255,255,0.4);margin-top:6px}
+.controls{display:flex;gap:10px;justify-content:center;padding:0.75rem}
+.ctrl-btn{padding:8px 18px;border-radius:10px;border:1.5px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.07);color:rgba(255,255,255,0.65);font-size:13px;font-weight:700;cursor:pointer}
+.ctrl-btn:hover{background:rgba(255,255,255,0.14);color:white}
+.ctrl-btn.danger{border-color:rgba(255,80,80,0.35);color:rgba(255,150,150,0.8)}
+.main{max-width:1000px;margin:0 auto;padding:0 1.25rem}
+
+/* Summary cards */
+.sum-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px}
+@media(max-width:600px){.sum-grid{grid-template-columns:repeat(2,1fr)}}
+.sum-card{background:rgba(255,255,255,0.06);border:1.5px solid rgba(255,255,255,0.1);border-radius:16px;padding:20px;text-align:center}
+.sum-num{font-family:Georgia,serif;font-size:48px;font-weight:700}
+.sum-label{font-size:13px;color:rgba(255,255,255,0.45);margin-top:4px}
+
+/* Rating bars */
+.rating-section{background:rgba(255,255,255,0.05);border:1.5px solid rgba(255,255,255,0.1);border-radius:16px;padding:24px;margin-bottom:20px}
+.rating-title{font-size:16px;font-weight:800;margin-bottom:16px}
+.rating-q{font-size:14px;color:rgba(255,255,255,0.7);margin-bottom:8px}
+.avg-big{font-family:Georgia,serif;font-size:56px;font-weight:700;text-align:center;margin:8px 0}
+.dist-row{display:flex;align-items:center;gap:8px;margin:4px 0}
+.dist-label{font-size:13px;min-width:24px;text-align:right;color:rgba(255,255,255,0.5)}
+.dist-bar-wrap{flex:1;height:20px;background:rgba(255,255,255,0.06);border-radius:6px;overflow:hidden}
+.dist-bar{height:100%;border-radius:6px;transition:width 0.6s ease;display:flex;align-items:center;padding-left:8px;font-size:11px;font-weight:700;color:white;min-width:0}
+.dist-count{font-size:12px;color:rgba(255,255,255,0.4);min-width:30px;text-align:right}
+
+/* Favorite section */
+.fav-section{background:rgba(255,255,255,0.05);border:1.5px solid rgba(255,255,255,0.1);border-radius:16px;padding:24px;margin-bottom:20px}
+.fav-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+@media(max-width:500px){.fav-grid{grid-template-columns:repeat(2,1fr)}}
+.fav-item{border-radius:14px;padding:16px 10px;text-align:center;border:2px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.04);transition:all 0.3s}
+.fav-emoji{font-size:32px;margin-bottom:6px}
+.fav-name{font-size:13px;font-weight:700;color:rgba(255,255,255,0.7);margin-bottom:4px}
+.fav-count{font-family:Georgia,serif;font-size:32px;font-weight:700}
+.fav-pct{font-size:12px;color:rgba(255,255,255,0.4)}
+
+/* Comments */
+.comments-section{background:rgba(255,255,255,0.05);border:1.5px solid rgba(255,255,255,0.1);border-radius:16px;padding:24px;margin-bottom:20px}
+.comment-item{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:14px;margin-bottom:8px}
+.comment-text{font-size:14px;color:rgba(255,255,255,0.85);line-height:1.6;font-style:italic}
+.comment-time{font-size:11px;color:rgba(255,255,255,0.2);margin-top:6px}
+.empty-msg{text-align:center;color:rgba(255,255,255,0.25);padding:2rem;font-size:14px}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>📊 課程回饋結果</h1>
+  <div class="sub">Lesson Feedback Results</div>
+</div>
+<div class="controls">
+  <button class="ctrl-btn" onclick="loadData()">🔄 重新載入</button>
+  <button class="ctrl-btn" onclick="exportExcel()" style="border-color:rgba(26,188,156,0.4);color:#1ABC9C">📥 下載 Excel</button>
+  <button class="ctrl-btn danger" onclick="if(confirm('確定清除？')){{localStorage.removeItem('feedback_'+getSessionKey());loadData()}}">↺ 清除</button>
+</div>
+<div class="main">
+  <div class="sum-grid" id="sum-grid"></div>
+  <div id="q1-section"></div>
+  <div id="q2-section"></div>
+  <div id="q3-section"></div>
+  <div id="q4-section"></div>
+</div>
+<script>
+const Q_COLORS = ['#E74C3C','#F39C12','#F1C40F','#1ABC9C','#8E44AD'];
+const FAV_MAP = {'📚 異文化研究':{emoji:'📚',name:'異文化研究'},'🏆 Jeopardy':{emoji:'🏆',name:'Jeopardy'},'🎭 Role Play':{emoji:'🎭',name:'Role Play'}};
+
+function getSessionKey(){return new Date().toISOString().slice(0,10).replace(/-/g,'');}
+
+function loadData(){
+  const data=JSON.parse(localStorage.getItem('feedback_'+getSessionKey())||'[]');
+  render(data);
+}
+
+function render(data){
+  const n=data.length;
+  const q1s=data.map(d=>d.q1).filter(Boolean);
+  const q2s=data.map(d=>d.q2).filter(Boolean);
+  const q1avg=q1s.length?(q1s.reduce((a,b)=>a+b,0)/q1s.length).toFixed(1):'-';
+  const q2avg=q2s.length?(q2s.reduce((a,b)=>a+b,0)/q2s.length).toFixed(1):'-';
+  const comments=data.filter(d=>d.q4&&d.q4.trim());
+
+  // Summary
+  document.getElementById('sum-grid').innerHTML=`
+    <div class="sum-card"><div class="sum-num" style="color:#1ABC9C">${n}</div><div class="sum-label">填寫人數</div></div>
+    <div class="sum-card"><div class="sum-num" style="color:#F39C12">${q1avg}</div><div class="sum-label">英文表達幫助</div></div>
+    <div class="sum-card"><div class="sum-num" style="color:#8E44AD">${q2avg}</div><div class="sum-label">異國文化了解</div></div>
+    <div class="sum-card"><div class="sum-num" style="color:#3498DB">${comments.length}</div><div class="sum-label">文字建議</div></div>`;
+
+  // Q1
+  document.getElementById('q1-section').innerHTML=renderRatingSection('Q1 英文表達幫助程度',q1s,q1avg,'#F39C12');
+  // Q2
+  document.getElementById('q2-section').innerHTML=renderRatingSection('Q2 異國文化了解程度',q2s,q2avg,'#8E44AD');
+
+  // Q3 Favorite
+  const favCounts={};
+  Object.values(FAV_MAP).forEach(v=>favCounts[v.name]=0);
+  data.forEach(d=>{if(d.q3){const m=FAV_MAP[d.q3];if(m)favCounts[m.name]++;}});
+  const favTotal=Object.values(favCounts).reduce((a,b)=>a+b,0)||1;
+  const favColors=['#F39C12','#8E44AD','#FF6B6B','#1ABC9C'];
+  let favHtml='<div class="fav-section"><div class="rating-title">🎯 Q3 最喜歡的環節</div><div class="fav-grid">';
+  Object.entries(FAV_MAP).forEach(([k,v],i)=>{
+    const cnt=favCounts[v.name];
+    const pct=Math.round(cnt/favTotal*100);
+    favHtml+=`<div class="fav-item" style="border-color:${favColors[i]}40">
+      <div class="fav-emoji">${v.emoji}</div>
+      <div class="fav-name">${v.name}</div>
+      <div class="fav-count" style="color:${favColors[i]}">${cnt}</div>
+      <div class="fav-pct">${pct}%</div>
+    </div>`;
+  });
+  favHtml+='</div></div>';
+  document.getElementById('q3-section').innerHTML=favHtml;
+
+  // Q4 Comments
+  let cHtml='<div class="comments-section"><div class="rating-title">💬 Q4 給老師的話</div>';
+  if(!comments.length){cHtml+='<div class="empty-msg">尚無文字回饋</div>';}
+  else{
+    comments.forEach(d=>{
+      const t=new Date(d.timestamp).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});
+      cHtml+=`<div class="comment-item"><div class="comment-text">"${d.q4}"</div><div class="comment-time">${t}</div></div>`;
+    });
+  }
+  cHtml+='</div>';
+  document.getElementById('q4-section').innerHTML=cHtml;
+}
+
+function renderRatingSection(title,scores,avg,color){
+  const dist=[0,0,0,0,0];
+  scores.forEach(s=>{if(s>=1&&s<=5)dist[s-1]++;});
+  const maxDist=Math.max(...dist,1);
+  let html=`<div class="rating-section"><div class="rating-title">${title}</div>`;
+  html+=`<div class="avg-big" style="color:${color}">${avg} <span style="font-size:24px">/ 5</span></div>`;
+  for(let i=4;i>=0;i--){
+    const pct=Math.round(dist[i]/maxDist*100);
+    html+=`<div class="dist-row">
+      <div class="dist-label">${i+1}★</div>
+      <div class="dist-bar-wrap"><div class="dist-bar" style="width:${pct}%;background:${Q_COLORS[i]}">${dist[i]>0?dist[i]:''}</div></div>
+      <div class="dist-count">${dist[i]}</div>
+    </div>`;
+  }
+  html+='</div>';
+  return html;
+}
+
+function exportExcel(){
+  const data=JSON.parse(localStorage.getItem('feedback_'+getSessionKey())||'[]');
+  if(!data.length){alert('尚無資料可匯出');return;}
+  const rows=data.map((d,i)=>({
+    '序號':i+1,
+    'Q1_英文表達幫助(1-5)':d.q1,
+    'Q2_異國文化了解(1-5)':d.q2,
+    'Q3_最喜歡環節':d.q3||'',
+    'Q4_給老師的話':d.q4||'',
+    '填寫時間':new Date(d.timestamp).toLocaleString('zh-TW')
+  }));
+  // Add summary row
+  const q1s=data.map(d=>d.q1).filter(Boolean);
+  const q2s=data.map(d=>d.q2).filter(Boolean);
+  rows.push({});
+  rows.push({'序號':'統計','Q1_英文表達幫助(1-5)':'平均: '+(q1s.reduce((a,b)=>a+b,0)/q1s.length).toFixed(1),'Q2_異國文化了解(1-5)':'平均: '+(q2s.reduce((a,b)=>a+b,0)/q2s.length).toFixed(1),'Q3_最喜歡環節':'填寫人數: '+data.length});
+  const ws=XLSX.utils.json_to_sheet(rows);
+  ws['!cols']=[{wch:6},{wch:20},{wch:20},{wch:16},{wch:40},{wch:20}];
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'課程回饋');
+  XLSX.writeFile(wb,'課程回饋_'+getSessionKey()+'.xlsx');
+}
+
+setInterval(loadData,5000);
+window.addEventListener('load',loadData);
+window.addEventListener('storage',e=>{if(e.key&&e.key.startsWith('feedback_'))loadData();});
+</script>
+</body>
+</html>
